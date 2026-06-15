@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PENTAGO — Strategy Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+</head>
+<body>
+
+<!-- ══════════════ LANDING SCREEN ══════════════ -->
+<div id="landing">
+  <div class="deco-pieces" id="deco-pieces"></div>
+  <div class="landing-inner">
+    <div class="mini-board" id="mini-board"></div>
+    <div class="landing-title">PENTAGO</div>
+    <div class="landing-tagline">Strategy Game &nbsp;·&nbsp; Minimax + Alpha-Beta Pruning</div>
+    <div class="landing-features">
+      <span class="feat-pill hot">⚡ Minimax Algorithm</span>
+      <span class="feat-pill hot">✂ Alpha-Beta Pruning</span>
+      <span class="feat-pill">🌳 Game Tree Visual</span>
+      <span class="feat-pill">📊 Node Counter</span>
+      <span class="feat-pill">👥 Human vs Human</span>
+      <span class="feat-pill">📱 Responsif</span>
+    </div>
+    <button class="landing-btn" onclick="enterGame()">
+      MULAI BERMAIN
+      <span class="landing-btn-arrow">→</span>
+    </button>
+  </div>
+  <div class="landing-bottom">PENTAGO · ARTIFICIAL INTELLIGENCE · 2025</div>
+</div>
+<!-- ══════════════ GAME ══════════════ -->
+
+<header>
+  <div class="logo">PENTAGO<span>STRATEGY GAME</span></div>
+  <div class="header-stats">
+    <div class="stat-chip">Nodes Minimax<strong id="h-minimax">0</strong></div>
+    <div class="stat-chip">Nodes α-β<strong id="h-ab">0</strong></div>
+    <div class="stat-chip">Pruned<strong id="h-pruned">0%</strong></div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- LEFT PANEL -->
+  <aside>
+    <div class="panel">
+      <div class="panel-title">Mode Permainan</div>
+      <div class="control-group">
+        <div class="control-label">Pemain vs</div>
+        <div class="btn-group">
+          <button class="btn active" id="btn-hvai" onclick="setMode('hvai')">vs AI</button>
+          <button class="btn" id="btn-hvh" onclick="setMode('hvh')">vs Human</button>
+        </div>
+      </div>
+
+      <div class="control-group" id="algo-group">
+        <div class="control-label">Algoritma </div>
+        <div class="btn-group">
+          <button class="btn" id="btn-mm" onclick="setAlgo('minimax')">Minimax</button>
+          <button class="btn active" id="btn-ab" onclick="setAlgo('alphabeta')">α-β Pruning</button>
+        </div>
+      </div>
+
+      <div class="control-group" id="depth-group">
+        <div class="control-label">Kedalaman Pencarian</div>
+        <div class="range-container">
+          <input type="range" id="depth-slider" min="1" max="4" value="2" oninput="setDepth(this.value)">
+          <span class="range-val" id="depth-val">2</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">Pemain Pertama (Hitam)</div>
+        <div class="btn-group">
+          <button class="btn active" id="btn-human-first" onclick="setFirstPlayer('human')">Human</button>
+          <button class="btn" id="btn-ai-first" onclick="setFirstPlayer('ai')">AI</button>
+        </div>
+      </div>
+
+      <button class="btn danger" style="width:100%;margin-top:8px" onclick="resetGame()">↺ Reset Permainan</button>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-title">Cara Bermain</div>
+      <div class="how-to">
+        <div class="step"><span class="step-num">1.</span><span>Klik sel kosong untuk menaruh bidak</span></div>
+        <div class="step"><span class="step-num">2.</span><span>Pilih kuadran & arah rotasi (↺/↻)</span></div>
+        <div class="step"><span class="step-num">3.</span><span>Bentuk 5 bidak berurutan untuk menang</span></div>
+        <div class="step"><span class="step-num">—</span><span>Papan 6×6 dengan 4 kuadran 3×3</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER: BOARD -->
+  <main class="game-area">
+
+    <div class="scoreboard" style="width:100%;max-width:560px">
+      <div class="score-player active" id="score-p1">
+        <div class="name" id="p1-name">HITAM</div>
+        <div class="score" id="p1-score">0</div>
+      </div>
+      <div class="vs-divider">VS</div>
+      <div class="score-player" id="score-p2">
+        <div class="name" id="p2-name">PUTIH</div>
+        <div class="score" id="p2-score">0</div>
+      </div>
+    </div>
+
+    <div class="turn-indicator" id="turn-indicator">
+      <div class="turn-piece black" id="turn-piece"></div>
+      <div class="turn-info">
+        <div class="turn-name" id="turn-name">Giliran: HITAM (Kamu)</div>
+        <div class="turn-sub" id="turn-sub">— Fase: Taruh Bidak —</div>
+      </div>
+    </div>
+
+    <div class="thinking" id="thinking-indicator">
+      <div class="thinking-dots">
+        <div class="thinking-dot"></div>
+        <div class="thinking-dot"></div>
+        <div class="thinking-dot"></div>
+      </div>
+      <span id="thinking-text">AI sedang berpikir...</span>
+    </div>
+
+    <div class="status-badge playing" id="status-badge">⚡ Permainan Berlangsung</div>
+
+    <div class="phase-indicator">
+      Fase: <span class="phase-name" id="phase-text">TARUH BIDAK</span>
+      <span id="phase-hint" style="color:var(--text2);font-size:0.8rem"> — Klik sel kosong untuk menaruh bidak</span>
+    </div>
+
+    <!-- THE BOARD -->
+    <div class="board-wrapper">
+      <div class="board" id="board">
+        <!-- Quadrant 0 (top-left) -->
+        <div class="quadrant-wrapper" id="qw-0">
+          <div class="quadrant" id="q-0" data-quad="0"></div>
+          <div class="rotation-controls" id="rc-0">
+            <div class="rot-overlay"></div>
+            <button class="rot-btn ccw" onclick="rotateQuadrant(0,-1)" title="Putar Kiri">↺</button>
+            <button class="rot-btn cw" onclick="rotateQuadrant(0,1)" title="Putar Kanan">↻</button>
+          </div>
+        </div>
+
+        <div class="board-divider-v"></div>
+
+        <!-- Quadrant 1 (top-right) -->
+        <div class="quadrant-wrapper" id="qw-1">
+          <div class="quadrant" id="q-1" data-quad="1"></div>
+          <div class="rotation-controls" id="rc-1">
+            <div class="rot-overlay"></div>
+            <button class="rot-btn ccw" onclick="rotateQuadrant(1,-1)" title="Putar Kiri">↺</button>
+            <button class="rot-btn cw" onclick="rotateQuadrant(1,1)" title="Putar Kanan">↻</button>
+          </div>
+        </div>
+
+        <div class="board-divider-h"></div>
+
+        <!-- Quadrant 2 (bottom-left) -->
+        <div class="quadrant-wrapper" id="qw-2">
+          <div class="quadrant" id="q-2" data-quad="2"></div>
+          <div class="rotation-controls" id="rc-2">
+            <div class="rot-overlay"></div>
+            <button class="rot-btn ccw" onclick="rotateQuadrant(2,-1)" title="Putar Kiri">↺</button>
+            <button class="rot-btn cw" onclick="rotateQuadrant(2,1)" title="Putar Kanan">↻</button>
+          </div>
+        </div>
+
+        <!-- Quadrant 3 (bottom-right) -->
+        <div class="quadrant-wrapper" id="qw-3">
+          <div class="quadrant" id="q-3" data-quad="3"></div>
+          <div class="rotation-controls" id="rc-3">
+            <div class="rot-overlay"></div>
+            <button class="rot-btn ccw" onclick="rotateQuadrant(3,-1)" title="Putar Kiri">↺</button>
+            <button class="rot-btn cw" onclick="rotateQuadrant(3,1)" title="Putar Kanan">↻</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <aside>
+    <div class="panel">
+      <div class="panel-title">Statistik Node</div>
+      <div class="node-counters">
+        <div class="node-card minimax">
+          <div class="label">Minimax</div>
+          <div class="value" id="mm-count">0</div>
+        </div>
+        <div class="node-card alphabeta">
+          <div class="label">α-β Pruning</div>
+          <div class="value" id="ab-count">0</div>
+        </div>
+      </div>
+      <div class="savings-bar">
+        <div class="label">Penghematan Node</div>
+        <div class="pct" id="savings-pct">— %</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-title">Visualisasi Game Tree</div>
+      <div class="tree-container" id="tree-container">
+        <div class="tree-empty">Buat gerakan untuk<br>melihat game tree</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-title">Log Gerakan</div>
+      <div class="move-log" id="move-log">
+        <div class="tree-empty" style="padding:10px 0">Belum ada gerakan</div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- WIN MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-icon" id="modal-icon">🏆</div>
+    <div class="modal-title" id="modal-title">MENANG!</div>
+    <div class="modal-sub" id="modal-sub">Hitam memenangkan permainan!</div>
+    <div class="modal-btns">
+      <button class="btn active" style="padding:10px 24px;flex:0" onclick="resetGame()">Main Lagi</button>
+      <button class="btn" style="padding:10px 24px;flex:0" onclick="closeModal()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/game.js"></script>
+<script src="js/landing.js"></script>
+</body>
+</html>
